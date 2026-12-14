@@ -2,6 +2,7 @@
 
 import { useId, useRef, useEffect, useState } from "react";
 import { gsap } from "gsap";
+import { mascotSrc } from "@/lib/paths";
 import { Pixel } from "./Pixel";
 
 const head =
@@ -33,7 +34,7 @@ export function Cat({ interactive = false }: { interactive?: boolean }) {
           <stop offset=".78" stopColor="#f9eefb" />
           <stop offset="1" stopColor="#e4d7ed" />
         </radialGradient>
-        <image id={id + "src"} href="/mascot.png" width="1000" height="1000" />
+        <image id={id + "src"} href={mascotSrc} width="1000" height="1000" />
       </defs>
       <g clipPath={`url(#${id})`}>
         <use href={"#" + id + "src"} />

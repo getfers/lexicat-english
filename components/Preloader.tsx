@@ -1,6 +1,7 @@
 "use client";
 import { useLayoutEffect, useRef } from "react";
 import { gsap } from "gsap";
+import { mascotSrc } from "@/lib/paths";
 import { Brand } from "./Pixel";
 
 export function Preloader() {
@@ -8,7 +9,7 @@ export function Preloader() {
   const counter = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const asset = new Image();
-    asset.src = "/mascot.png";
+    asset.src = mascotSrc;
     let disposed = false;
     const ctx = gsap.context(() => {
       const value = { progress: 0 };

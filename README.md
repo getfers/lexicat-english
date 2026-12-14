@@ -1,5 +1,7 @@
 # LexiCat · English Arcade
 
+[Играть в LexiCat](https://getfers.github.io/lexicat-english/)
+
 Английский через три короткие игры. В каждом раунде 8 заданий. Интерфейс работает на русском и английском, а направления перевода в заданиях остаются неизменными.
 
 | Игра | Что делать |
@@ -27,13 +29,18 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Откройте [localhost:3000](http://localhost:3000). Для проверки типов и запуска production-сборки выполните
+Откройте [localhost:3000/lexicat-english/](http://localhost:3000/lexicat-english/). Для проверки типов и статической сборки выполните
 
 ```sh
 pnpm check
 pnpm build
-pnpm start
 ```
+
+## Публикация
+
+После каждого push в `main` [GitHub Actions](https://github.com/getfers/lexicat-english/actions/workflows/deploy.yml) собирает проект и публикует содержимое `out/` на GitHub Pages. Запустить публикацию вручную можно через **Run workflow** в Actions.
+
+Префикс `/lexicat-english` для Next.js и изображений из `public/` задаётся в `lib/paths.ts`. При переименовании репозитория обновите его перед следующей сборкой.
 
 ## Реализация
 
