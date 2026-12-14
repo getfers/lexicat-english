@@ -1,3 +1,4 @@
+import { flightBounds } from "../lib/flight";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { stories, places, route, completed } from "../lib/stories";
@@ -62,3 +63,24 @@ for (const [level, course] of stories.entries()) {
     });
   }
 }
+test("The entire flying sprite stays inside the ribbon even at the four corners", () => {
+  for (const [w, h] of [
+    [320, 112],
+    [1024, 112],
+    [1920, 168],
+  ]) {
+    const sh = h * 0.61,
+      sw = (sh * 13) / 6;
+    for (const a of [-0.215, 0, 0.215])
+      for (const x of [-500, w + 500])
+        for (const y of [-500, h + 500]) {
+          const [cx, cy] = flightBounds(x, y, w, h, sw, sh, a);
+          for (const dx of [-sw / 2, sw / 2])
+            for (const dy of [-sh / 2, sh / 2]) {
+              const px = cx + dx * Math.cos(a) - dy * Math.sin(a),
+                py = cy + dx * Math.sin(a) + dy * Math.cos(a);
+              assert.ok(px >= 2 && px <= w - 2 && py >= 2 && py <= h - 2);
+            }
+        }
+  }
+});

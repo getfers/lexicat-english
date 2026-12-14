@@ -4,7 +4,7 @@ import { useRef, useEffect, useState } from "react";
 import { gsap } from "gsap";
 import { Pixel } from "./Pixel";
 
-import { Lexi } from "./Lexi";
+import { SeatedCat } from "./Cat";
 export { Cat } from "./Cat";
 
 function UnionJack() {
@@ -68,11 +68,10 @@ export function InteractiveMascot({
   useEffect(() => {
     const root = scene.current!;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const move = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return;
+    const move = (e: MouseEvent) => {
       const rect = root.getBoundingClientRect();
       const dx = e.clientX - rect.x - rect.width * 0.5;
-      const dy = e.clientY - rect.y - rect.height * 0.52;
+      const dy = e.clientY - rect.y - rect.height * 0.325;
       const distance = Math.max(130, Math.hypot(dx, dy));
       const x = dx / distance,
         y = dy / distance;
@@ -81,19 +80,58 @@ export function InteractiveMascot({
         duration: 0.48,
         ease: "power3.out",
       };
+      gsap.to(root.querySelectorAll(".pupil"), {
+        x: x * 12,
+        y: y * 6,
+        ...opts,
+      });
       if (reduce) return;
+      gsap.to(root.querySelector(".seated-cat"), {
+        rotationY: 10 * x,
+        rotationX: -8 * y,
+        transformPerspective: 900,
+        transformOrigin: "50% 65%",
+        ...opts,
+      });
       gsap.to(root.querySelector(".flag-wrap"), {
         x: -x * 14,
         y: -y * 10,
         ...opts,
       });
     };
-    window.addEventListener("pointermove", move);
-    return () => window.removeEventListener("pointermove", move);
+    window.addEventListener("mousemove", move);
+    return () => window.removeEventListener("mousemove", move);
   }, []);
   function pet() {
     setMood((m) => m + 1);
     onPet();
+    const root = scene.current!;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduce)
+      gsap.fromTo(
+        root.querySelector(".jump"),
+        { y: 0 },
+        {
+          y: -34,
+          duration: 0.25,
+          ease: "power2.out",
+          repeat: 1,
+          yoyo: true,
+          overwrite: true,
+        },
+      );
+    gsap.fromTo(
+      root.querySelectorAll(".blink"),
+      { opacity: 0 },
+      {
+        opacity: 1,
+        duration: 0.075,
+        repeat: 1,
+        repeatDelay: 0.115,
+        yoyo: true,
+        overwrite: true,
+      },
+    );
   }
   return (
     <div ref={scene} className="scene">
@@ -102,7 +140,9 @@ export function InteractiveMascot({
       </div>
       <div className="cat-shadow" />
       <button className="cat-action" aria-label={label} onClick={pet}>
-        <Lexi pet={mood} />
+        <span className="jump">
+          <SeatedCat />
+        </span>
       </button>
       <div className="bubble">
         <span key={mood}>{["Hello!", "Meow!", "Hi!", "Purr!"][mood % 4]}</span>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource/ruslan-display/cyrillic.css";
 import "@fontsource/unifrakturmaguntia/latin.css";
+import "@fontsource/press-start-2p";
 import "./globals.css";
 import "./course.css";
 

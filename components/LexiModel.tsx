@@ -7,7 +7,7 @@ import * as THREE from "three";
 type Point = [number, number, number];
 const coat = "#a2a5d6",
   dark = "#231c37";
-type Parts = "head" | "ear" | "body" | "iris";
+type Parts = "head" | "ear" | "iris";
 
 // Sculpt the silhouette and paint the soft gradients directly onto the mesh.
 function sculpt(part: Parts, small: boolean) {
@@ -15,8 +15,7 @@ function sculpt(part: Parts, small: boolean) {
   const mesh = new THREE.SphereGeometry(1, N, N * 0.75);
   const vertices = mesh.attributes.position;
   const colors = [];
-  const innerEar = new THREE.Color("#705e90"),
-    belly = new THREE.Color("#e5dff9");
+  const innerEar = new THREE.Color("#705e90");
   const c = new THREE.Color(),
     blush = new THREE.Color("#ff828c"),
     purple = new THREE.Color("#8440e3");
@@ -47,21 +46,6 @@ function sculpt(part: Parts, small: boolean) {
     } else if (part === "iris") {
       c.set("#210e36").lerp(purple, Math.pow(Math.max(0, -y), 3) * 0.95);
       c.lerp(purple, 0.19 * Math.exp(-((x + 0.4) ** 2 + (y - 0.36) ** 2) * 6));
-    } else {
-      x *= 0.9 * (1 - 0.24 * y);
-      z *= 0.74;
-      if (z > 0.18)
-        c.lerp(
-          belly,
-          1 -
-            THREE.MathUtils.smoothstep(
-              (x / 0.57) ** 2 + ((y + 0.31) / 0.603) ** 2,
-              0.82,
-              1.08,
-            ),
-        );
-      c.multiplyScalar(0.96 - Math.max(0, y + 0.14) * 0.92);
-      y *= 0.86;
     }
     vertices.setXYZ(i, x, y, z);
     colors.push(c.r, c.g, c.b);
@@ -140,12 +124,11 @@ function Model({
       head: sculpt("head", small),
       iris: sculpt("iris", small),
       ear: sculpt("ear", small),
-      body: sculpt("body", small),
     }),
     [small],
   );
   useEffect(() => {
-    camera.zoom = Math.min(size.width / 4.15, size.height / 4.53);
+    camera.zoom = Math.min(size.width / 4.15, size.height / 3.6);
     camera.updateProjectionMatrix();
   }, [camera, size]);
   useEffect(() => {
@@ -192,36 +175,7 @@ function Model({
       floatIntensity={0.42}
     >
       <group ref={rig}>
-        <Curve
-          points={[
-            [0.55, -1.34, -0.29],
-            [1.16, -1.27, -0.28],
-            [1.375, -0.94, -0.24],
-            [1.345, -0.65, -0.17],
-          ]}
-          radius={0.15}
-          color="#9093c8"
-        />
-        <mesh position={[0, -1.03, -0.31]} geometry={geometry.body}>
-          <meshStandardMaterial vertexColors />
-        </mesh>
-
-        {[-1, 1].map((s) => (
-          <group key={s}>
-            <Ball
-              at={[s * 0.48, -1.72, 0.23]}
-              size={[0.39, 0.245, 0.47]}
-              color={coat}
-            />
-            <Ball
-              at={[s * 0.67, -1.12, 0.33]}
-              size={[0.235, 0.41, 0.237]}
-              color="#999bce"
-              tilt={-s * 0.46}
-            />
-          </group>
-        ))}
-        <group ref={head} position={[0, 0.52, 0]}>
+        <group ref={head} position={[0, -0.12, 0]}>
           <mesh geometry={geometry.head}>
             <meshStandardMaterial vertexColors roughness={0.72} />
           </mesh>

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -20,7 +20,6 @@ import { clean, glossary } from "@/lib/glossary";
 import { voiceLine } from "@/lib/speech";
 import { Lexi } from "../Lexi";
 import { Location } from "./Location";
-import { Actor } from "./Actor";
 
 type Props = {
   level: Level;
@@ -51,7 +50,6 @@ export function DialogueScene({
   const [translation, toggle] = useState(true);
   const [request, play] = useState({ key: 0, word: "" });
   const [muted, mute] = useState(false);
-  const stage = useRef<HTMLDivElement>(null);
   const final = index === story.lines.length,
     guest = !!(index % 2);
   const line = final ? story.answers[reply] : story.lines[index];
@@ -107,15 +105,31 @@ export function DialogueScene({
       window.speechSynthesis?.cancel();
     };
   }, [guest, level, line, request, muted, paused]);
+  useEffect(() => {
+    if (paused) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.repeat
+      )
+        return;
+      if (event.key === "ArrowLeft" && index > 0) next(index - 1);
+      else if (event.key === "ArrowRight" && !choosing && !final)
+        next(index + 1);
+      else if (choosing && (event.key === "1" || event.key === "2"))
+        next(index + 1, Number(event.key) - 1);
+      else return;
+      event.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [paused, choosing, final, index]);
   function listen(text = "") {
     mute(false);
     play((p) => ({ key: p.key + 1, word: text }));
-  }
-  function parallax(x: number, y: number) {
-    const el = stage.current!;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    el.style.setProperty("--dx", x + "px");
-    el.style.setProperty("--dy", y + "px");
   }
   return (
     <motion.main
@@ -157,21 +171,14 @@ export function DialogueScene({
           <i key={i} className={index >= i ? "reached" : ""} />
         ))}
       </div>
-      <div
-        className="stage"
-        ref={stage}
-        onPointerMove={(e) => {
-          const b = e.currentTarget.getBoundingClientRect();
-          parallax(
-            ((e.clientX - b.x) / b.width - 0.5) * 24,
-            ((e.clientY - b.y) / b.height - 0.5) * 16,
-          );
-        }}
-        onPointerLeave={() => parallax(0, 0)}
-      >
-        <Location place={stop} />
-        <Actor place={stop} talking={talking && !guest} glad={final} />
-        <Actor place={stop} talking={talking && guest} glad={final} right />
+      <div className="stage">
+        <Location
+          place={stop}
+          guest={guest}
+          talking={talking}
+          glad={final}
+          paused={paused}
+        />
         <motion.div
           key={index}
           initial={{ opacity: 0, y: 7, scale: 0.98 }}
@@ -205,28 +212,6 @@ export function DialogueScene({
           </p>
           {translation && <small lang="ru">{line.ru}</small>}
         </motion.div>
-        {stop === 0 && (
-          <svg className="cup" viewBox="0 0 94 99" aria-hidden>
-            <path
-              d="M66 54Q100 43 84 68Q78 77 63 77"
-              stroke="#f8eeff"
-              fill="none"
-              strokeWidth="8"
-            />
-            <path d="M9 46H71Q73 83 54 88H28Q7 82 9 46" fill="#fffdf3" />
-            <ellipse cx="40" cy="48" rx="29" ry="5" fill="#8b4e46" />
-            <path d="M1 88H85L73 95H13Z" fill="#f3d9ee" />
-            <path
-              className="steam"
-              d="M31 38C15 29 44 20 29 5M49 32C34 24 61 19 47 8"
-              strokeWidth="4"
-              strokeLinecap="round"
-              fill="none"
-              stroke="white"
-            />
-          </svg>
-        )}
-        <div className="stage-floor" />
       </div>
       <div className="study glass">
         <div className="guide">
@@ -252,6 +237,7 @@ export function DialogueScene({
         <div className="turn-actions">
           <button
             disabled={!index}
+            aria-keyshortcuts="ArrowLeft"
             className="icon-btn glass"
             onClick={() => next(index - 1)}
             aria-label={t("Назад", "Back")}
@@ -261,6 +247,7 @@ export function DialogueScene({
           {!choosing && (
             <button
               className="primary"
+              aria-keyshortcuts={final ? undefined : "ArrowRight"}
               onClick={() => (final ? finish(reply) : next(index + 1))}
             >
               {final ? t("К играм", "Practise") : t("Далее", "Next")}
@@ -277,6 +264,8 @@ export function DialogueScene({
               <button
                 key={answer.en}
                 className="reply glass"
+                data-key={i + 1}
+                aria-keyshortcuts={String(i + 1)}
                 onClick={() => next(index + 1, i)}
               >
                 <b>{answer.en}</b>
@@ -293,8 +282,8 @@ export function DialogueScene({
                 "Now practise this scene in three games.",
               )
             : t(
-                "Нажми на любое слово в облачке, чтобы услышать его и увидеть перевод.",
-                "Tap any word in the bubble to hear it and see the translation.",
+                "Нажми на любое слово в реплике, чтобы услышать его и увидеть перевод.",
+                "Tap any word in the dialogue to hear it and see the translation.",
               )}
         </p>
       )}

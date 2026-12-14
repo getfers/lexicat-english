@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Location } from "./Location";
 import { Pixel } from "../Pixel";
 import { Cat } from "../InteractiveMascot";
 import { ArcadeArt } from "../GameHub";
@@ -30,24 +31,46 @@ export function HowItWorks({ start, t }: { start: () => void; t: Translate }) {
   }, []);
   const steps = [
     [
-      t("Выбери свой старт", "Find your level"),
+      t("Как проходит урок", "Inside a lesson"),
       t(
-        "От первых слов на A1 до дискуссий на C2. Выбери уровень и открой карту Лондона.",
-        "From your first words at A1 to debates at C2. Pick a level and explore London.",
+        "Зайди в лондонскую кофейню, аэропорт, офис или галерею. Послушай разговор и нажми на любое слово, чтобы узнать перевод и услышать произношение.",
+        "Visit a London café, airport, office or gallery. Listen to the conversation and tap any word for its translation and pronunciation.",
+      ),
+      t(
+        "Выбери, что ответить собеседнику. Сначала ты узнаёшь фразу в контексте, и только потом она появляется в заданиях.",
+        "Choose your reply to finish the scene. You’ll always meet a phrase in context before you practise it.",
       ),
     ],
     [
-      t("Войди в историю", "Join the story"),
+      t("Три мини-игры", "Three mini-games"),
       t(
-        "Слушай героев, нажимай на слова и выбирай ответ. Лекси подскажет перевод и произношение.",
-        "Listen, tap a word and choose your reply. Lexi will help with meaning and pronunciation.",
+        "В играх встретятся только слова и фразы из твоего диалога, включая выбранный ответ.",
+        "Practise only the words and lines from your dialogue, including the reply you chose.",
       ),
+      <span className="drills" key="games">
+        <span>
+          <b>Phrase Builder</b>{" "}
+          {t("— собери реплику из слов.", "— rebuild a line word by word.")}
+        </span>
+        <span>
+          <b>Audio Rush</b>{" "}
+          {t("— узнай фразу на слух.", "— match the line you hear.")}
+        </span>
+        <span>
+          <b>Word Slash</b>{" "}
+          {t("— поймай нужное слово.", "— catch the right word.")}
+        </span>
+      </span>,
     ],
     [
-      t("Закрепи в игре", "Practise through play"),
+      t("Лекси рядом", "Meet Lexi"),
       t(
-        "Собирай фразы, узнавай их на слух и лови слова. В трёх играх встретится только то, что звучало в сцене.",
-        "Build sentences, listen and catch words in three games. Practise only the lines from your scene.",
+        "Лекси объяснит сложную фразу простыми словами, прочтёт её с британским акцентом и подскажет порядок слов, если ты ошибёшься.",
+        "Lexi explains tricky phrases in plain language, reads them in British English and helps you put words in order if you get stuck.",
+      ),
+      t(
+        "Выбери, с чего начать. Лекси отмечает пройденные уроки и считает твои XP на пути от новичка (A1–A2) через средний уровень (B1–B2) до профи (C1–C2).",
+        "Choose where to start. Lexi tracks completed lessons and XP from Beginner (A1–A2) through Intermediate (B1–B2) to Pro (C1–C2).",
       ),
     ],
   ];
@@ -60,7 +83,7 @@ export function HowItWorks({ start, t }: { start: () => void; t: Translate }) {
         </button>
       </div>
       <div className="step-grid">
-        {steps.map(([title, text], i) => (
+        {steps.map(([title, text, more], i) => (
           <motion.article
             key={i}
             className={"step-card glass step-" + i}
@@ -70,13 +93,8 @@ export function HowItWorks({ start, t }: { start: () => void; t: Translate }) {
             <div className="step-image">
               <span className="step-no">0{i + 1}</span>
               {i === 0 ? (
-                <div className="stairs">
-                  <span>A1</span>
-                  <span>B1</span>
-                  <span>C1</span>
-                  <Pixel name="star" />
-                </div>
-              ) : i === 1 ? (
+                <Location place={0} guest={false} paused />
+              ) : i === 2 ? (
                 <div className="conversation">
                   <span>Hello!</span>
                   <Cat />
@@ -91,6 +109,7 @@ export function HowItWorks({ start, t }: { start: () => void; t: Translate }) {
             </div>
             <h3>{title}</h3>
             <p>{text}</p>
+            <p>{more}</p>
           </motion.article>
         ))}
       </div>
