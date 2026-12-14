@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Volume2 } from "lucide-react";
 import { levels, type Entry, type Level, type Translate } from "@/lib/content";
+import { voiceLine } from "@/lib/speech";
 import { Cat } from "../InteractiveMascot";
 
 export function AudioRush({
@@ -21,6 +22,7 @@ export function AudioRush({
   paused: boolean;
 }) {
   const [status, set] = useState<"waiting" | "ready" | "error">("waiting");
+  const [reading, read] = useState(false);
   const current = useRef<SpeechSynthesisUtterance | null>(null);
   const timeout = useRef<number>(0);
   const speak = useCallback(() => {
@@ -33,15 +35,9 @@ export function AudioRush({
     current.current = null;
     synth.cancel();
     clearTimeout(timeout.current);
-    const line = new SpeechSynthesisUtterance(target.en);
+    const line = voiceLine(target.en, levels[level].rate);
+    if (!line) return fail();
     current.current = line;
-    line.lang = "en-GB";
-    const voices = synth.getVoices();
-    const voice =
-      voices.find((v) => /^en[-_]GB/i.test(v.lang)) ??
-      voices.find((v) => /^en[-_]/i.test(v.lang));
-    if (voice) line.voice = voice;
-    line.rate = levels[level].rate;
     line.onstart = () => {
       if (current.current !== line) return;
       clearTimeout(timeout.current);
@@ -60,31 +56,47 @@ export function AudioRush({
     synth.speak(line);
   }, [level, target, listening]);
   useEffect(() => {
-    if (!paused) speak();
+    if (!paused && !reading) speak();
     return () => {
       current.current = null;
       window.clearTimeout(timeout.current);
       window.speechSynthesis?.cancel();
     };
-  }, [paused, speak]);
+  }, [paused, speak, reading]);
   return (
     <>
       <div className="speaker">
         <Cat />
-        <button className="tile glass" onClick={speak}>
-          <Volume2 />
-          {status === "error"
-            ? t("Повторить", "Retry")
-            : t("Прослушать ещё раз", "Listen again")}
-        </button>
+        {reading ? (
+          <strong>{target.ru}</strong>
+        ) : (
+          <button className="tile glass" onClick={speak}>
+            <Volume2 />
+            {status === "error"
+              ? t("Повторить", "Retry")
+              : t("Прослушать ещё раз", "Listen again")}
+          </button>
+        )}
       </div>
       {status === "error" ? (
-        <p role="alert">
-          {t(
-            "Браузер не смог озвучить задание. Проверь доступность английского голоса на устройстве или открой игру в другом браузере.",
-            "Speech is unavailable. Check your device for an English voice or try another browser.",
-          )}
-        </p>
+        <div>
+          <p role="alert">
+            {t(
+              "Браузер не смог озвучить задание. Проверь доступность английского голоса на устройстве или открой игру в другом браузере.",
+              "Speech is unavailable. Check your device for an English voice or try another browser.",
+            )}
+          </p>
+          <button
+            className="tile glass mx-auto mt-3"
+            onClick={() => {
+              read(true);
+              set("ready");
+              listening(true);
+            }}
+          >
+            {t("Продолжить по переводу", "Use a translation instead")}
+          </button>
+        </div>
       ) : (
         <div className="answers">
           {options.map((word) => (

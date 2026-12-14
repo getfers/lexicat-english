@@ -14,13 +14,10 @@ import {
 import {
   levels,
   games,
-  words,
-  phrases,
   type Language,
   type Level,
   type Game,
   type Translate,
-  type Entry,
 } from "@/lib/content";
 import { tone } from "@/lib/sound";
 import { LevelButton } from "../LevelSelector";
@@ -29,40 +26,15 @@ import { WordSlash } from "./WordSlash";
 import { AudioRush } from "./AudioRush";
 import { PhraseBuilder } from "./PhraseBuilder";
 
-const length = 8;
-function shuffle<T>(input: T[]) {
-  const list = input.slice();
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [list[i], list[j]] = [list[j], list[i]];
-  }
-  return list;
-}
-function round(game: Game, level: Level) {
-  const pool = game === "phrase" ? phrases[level] : words[level];
-  const audioPool =
-    level === 2
-      ? pool.filter((w) => w.en.includes(" "))
-      : pool.concat(phrases[level]);
-  const source = game === "audio" ? audioPool : pool;
-  return shuffle(source)
-    .slice(0, length)
-    .map((target: Entry) => {
-      let options;
-      if (game === "phrase") {
-        options = shuffle(target.en.split(" "));
-        if (options.join(" ") === target.en) options.reverse();
-      } else {
-        const rest = shuffle(source.filter((item) => item !== target)).slice(
-          0,
-          3,
-        );
-        options = shuffle([target, ...rest]).map((item) => item.en);
-      }
-      return { target, options };
-    });
-}
+import { round } from "@/lib/practice";
+import { type Story } from "@/lib/stories";
+
 type Props = {
+  story: Story;
+  reply: number;
+  onPass: () => void;
+  proceed: () => void;
+  nextName: string;
   t: Translate;
   game: Game;
   level: Level;
@@ -75,6 +47,11 @@ type Props = {
 };
 export function GameSession({
   game,
+  story,
+  reply,
+  onPass,
+  proceed,
+  nextName,
   level,
   lang,
   t,
@@ -84,7 +61,8 @@ export function GameSession({
   open,
   score,
 }: Props) {
-  const [deck, deal] = useState(() => round(game, level));
+  const [deck, deal] = useState(() => round(game, story, reply));
+  const length = deck.length;
   const [index, advance] = useState(0);
   const [combo, streak] = useState(0);
   const [total, earn] = useState(0);
@@ -115,6 +93,7 @@ export function GameSession({
       hit(hits + 1);
     }
     streak(ok ? combo + 1 : 0);
+    if (index === length - 1 && hits + Number(ok) >= 2) onPass();
     mark({ points, choice });
   }
   useEffect(() => {
@@ -153,7 +132,7 @@ export function GameSession({
     return () => clearTimeout(timer);
   }, [result, frozen, duration]);
   function restart() {
-    deal(round(game, level));
+    deal(round(game, story, reply));
     advance(0);
     earn(0);
     hit(0);
@@ -175,10 +154,14 @@ export function GameSession({
       <div className="flex items-center justify-between mb-5">
         <button className="back" onClick={back}>
           <ArrowLeft size={18} />
-          {t("К играм", "Games")}
+          {t("К урокам", "Lessons")}
         </button>
         <LevelButton {...{ lang, level, open }} />
       </div>
+      <p className="practice-title">
+        {story[lang]} · {t("Закрепление", "Practice")} ·{" "}
+        {game === "phrase" ? 1 : game === "audio" ? 2 : 3} / 3
+      </p>
       <section className={"board glass " + game}>
         <div className="scoreboard">
           <h1>{info.title}</h1>
@@ -216,17 +199,36 @@ export function GameSession({
         {done ? (
           <div className="results">
             <Cat />
-            <h2>{t("Раунд завершён!", "Round complete!")}</h2>
+            <h2>
+              {hits >= 2
+                ? t("Отличная работа!", "Well done!")
+                : t("Давай ещё раз", "Try again")}
+            </h2>
             <p>
               {t("Верных ответов", "Correct answers")} {hits} / {length} · +
               {total} XP
             </p>
-            <button className="primary" onClick={restart}>
+            {hits >= 2 ? (
+              <button className="primary" onClick={proceed}>
+                {nextName} →
+              </button>
+            ) : (
+              <p>
+                {t(
+                  "Нужно хотя бы два верных ответа из трёх.",
+                  "Get at least two out of three correct.",
+                )}
+              </p>
+            )}
+            <button
+              className={hits >= 2 ? "back" : "primary"}
+              onClick={restart}
+            >
               <RotateCcw size={20} />
               {t("Ещё раз", "Play again")}
             </button>
             <button className="back" onClick={back}>
-              {t("Выбрать другую игру", "Choose another game")}
+              {t("Вернуться к карте", "Return to map")}
             </button>
           </div>
         ) : (

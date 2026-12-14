@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "test": "tsx --test tests/course.test.ts",
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "check": "tsc --noEmit"
@@ -11,19 +12,24 @@
     "@fontsource-variable/inter": "^5.2.0",
     "@fontsource/ruslan-display": "^5.2.0",
     "@fontsource/unifrakturmaguntia": "^5.2.0",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "framer-motion": "^12.0.0",
+    "gsap": "^3.13.0",
+    "lucide-react": "^0.577.0",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "lucide-react": "^0.577.0",
-    "framer-motion": "^12.0.0",
-    "gsap": "^3.13.0"
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.0",
-    "tailwindcss": "^4.1.0",
-    "typescript": "^5.9.0",
     "@types/node": "^24.0.0",
     "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0"
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.187.0",
+    "tailwindcss": "^4.1.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.0"
   }
 }

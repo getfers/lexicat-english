@@ -17,14 +17,25 @@ import { CursorTrail } from "@/components/CursorTrail";
 import { InteractiveMascot } from "@/components/InteractiveMascot";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { LevelSelector } from "@/components/LevelSelector";
-import { GameHub } from "@/components/GameHub";
+import { PixelCatRibbon } from "@/components/PixelCatRibbon";
+import { HowItWorks } from "@/components/course/HowItWorks";
+import { LessonMap } from "@/components/course/LessonMap";
+import { DialogueScene } from "@/components/course/DialogueScene";
+import {
+  stories,
+  places,
+  keyFor,
+  completed,
+  type Journal,
+} from "@/lib/stories";
 import { GameSession } from "@/components/games/GameSession";
 
-type Panel = "levels" | "help" | "progress" | "menu";
+type Panel = "levels" | "progress" | "menu";
 const initial = {
   lang: "ru" as Language,
   level: null as Level | null,
   sound: true,
+  journal: {} as Journal,
   xp: 0,
   best: 0,
   slash: 0,
@@ -79,10 +90,9 @@ export default function Home() {
   const [profile, set] = useState(initial);
   const [hydrated, ready] = useState(false);
   const [panel, show] = useState<Panel | null>(null);
-  const [game, launch] = useState<Game | null>(null);
-  const [pending, queue] = useState<Game | null>(null);
-  const [atHub, highlight] = useState(false);
-  const { lang, level, sound, xp } = profile;
+  const [view, change] = useState<"home" | "map" | "story" | Game>("home");
+  const [stop, visit] = useState(0);
+  const { lang, level, sound, xp, journal } = profile;
   const t: Translate = (ru, en) => (lang === "ru" ? ru : en);
   useEffect(() => {
     try {
@@ -103,82 +113,74 @@ export default function Home() {
       localStorage.setItem("lexicat-v1", JSON.stringify(profile));
     } catch {}
   }, [hydrated, lang, profile]);
-  useEffect(() => {
-    const scroll = () =>
-      highlight(
-        scrollY > 90 &&
-          (document.getElementById("games")?.getBoundingClientRect().top ??
-            Infinity) <
-            innerHeight * 0.72,
-      );
-    window.addEventListener("scroll", scroll);
-    scroll();
-    return () => window.removeEventListener("scroll", scroll);
-  }, [game]);
-  function navigate(hub = false) {
+  const currentLevel = level ?? 0;
+  const key = keyFor(currentLevel, stop);
+  const record = journal[key];
+  const game =
+    view === "phrase" || view === "audio" || view === "slash" ? view : null;
+  function navigate(target: typeof view, n = stop) {
     show(null);
-    launch(null);
-    const scroll = () => {
-      const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth";
-      if (!hub) return window.scrollTo({ top: 0, behavior });
-      const section = document.getElementById("games");
-      section?.scrollIntoView({ behavior });
-      if (behavior === "smooth")
-        section
-          ?.querySelectorAll(".game-card")
-          .forEach((el, i) =>
-            el.animate(
-              [
-                { translate: "0 0" },
-                { translate: "0 -7px" },
-                { translate: "0 0" },
-              ],
-              { delay: 240 + i * 75, duration: 480, easing: "ease-in-out" },
-            ),
-          );
-    };
-    if (game) setTimeout(scroll, 320);
-    else scroll();
-  }
-  function select(id: Game | null = null) {
-    queue(id);
-    show("levels");
-  }
-  function play(id: Game) {
-    if (level === null) return select(id);
-    launch(id);
+    visit(n);
+    change(target);
     window.scrollTo({ top: 0, behavior: "instant" });
   }
+  function map() {
+    if (level === null) {
+      show("levels");
+      return;
+    }
+    navigate("map");
+  }
   function choose(l: Level) {
-    set({ ...profile, level: l });
-    show(null);
-    if (pending) {
-      launch(pending);
-      window.scrollTo({ top: 0, behavior: "instant" });
-    } else if (!game) navigate(true);
-    queue(null);
+    set((p) => ({ ...p, level: l }));
+    navigate("map", 0);
+  }
+  function finish(reply: number) {
+    set((p) => ({
+      ...p,
+      journal: {
+        ...p.journal,
+        [key]: { reply, passed: p.journal[key]?.passed ?? [] },
+      },
+    }));
+    navigate("phrase");
+  }
+  function pass(id: Game) {
+    set((p) => {
+      const prev = p.journal[key];
+      if (prev.passed.includes(id)) return p;
+      return {
+        ...p,
+        journal: {
+          ...p.journal,
+          [key]: { ...prev, passed: [...prev.passed, id] },
+        },
+      };
+    });
+  }
+  function nextGame() {
+    if (view === "phrase") navigate("audio");
+    else if (view === "audio") navigate("slash");
+    else if (completed(record) && stop + 1 < places.length)
+      navigate("story", stop + 1);
+    else map();
   }
   const titles = {
     levels: t("Выбери уровень", "Choose your level"),
-    help: t("Как играть", "How to play"),
+
     progress: t("Мой прогресс", "My progress"),
     menu: t("Меню", "Menu"),
   };
   const nav = (
     <>
       <button
-        className={!game && !atHub ? "active" : ""}
-        onClick={() => navigate()}
+        className={view === "home" ? "active" : ""}
+        onClick={() => navigate("home")}
       >
         {t("Главная", "Home")}
       </button>
-      <button
-        className={game || atHub ? "active" : ""}
-        onClick={() => navigate(true)}
-      >
-        {t("Игры", "Games")}
+      <button className={view !== "home" ? "active" : ""} onClick={map}>
+        {t("Уроки", "Lessons")}
       </button>
       <button onClick={() => show("progress")}>
         {t("Прогресс", "Progress")}
@@ -191,7 +193,7 @@ export default function Home() {
       <CursorTrail />
       <div className="shell">
         <header className="flex justify-between items-center">
-          <button onClick={() => navigate()} className="logo">
+          <button onClick={() => navigate("home")} className="logo">
             <Brand />
           </button>
           <nav className="desktop-nav">{nav}</nav>
@@ -229,13 +231,51 @@ export default function Home() {
           </div>
         </header>
         <AnimatePresence mode="wait" initial={false}>
-          {game && level !== null ? (
-            <GameSession
-              key={game + level}
-              {...{ game, level, t, lang, sound }}
+          {view === "map" ? (
+            <LessonMap
+              key={"map-" + currentLevel}
+              t={t}
+              lang={lang}
+              level={currentLevel}
+              journal={journal}
+              last={stop}
+              open={() => show("levels")}
+              start={(n) => navigate("story", n)}
+              play={(n, id) => navigate(id, n)}
+              back={() => navigate("home")}
+            />
+          ) : view === "story" ? (
+            <DialogueScene
+              key={key}
+              t={t}
+              lang={lang}
+              level={currentLevel}
+              stop={stop}
               paused={!!panel}
-              back={() => navigate(true)}
-              open={() => select()}
+              back={map}
+              finish={finish}
+            />
+          ) : game && record ? (
+            <GameSession
+              key={game + key}
+              {...{ game, t, lang, sound }}
+              level={currentLevel}
+              story={stories[currentLevel][stop]}
+              reply={record.reply}
+              onPass={() => pass(game)}
+              proceed={nextGame}
+              nextName={
+                game === "phrase"
+                  ? "Audio Rush"
+                  : game === "audio"
+                    ? "Word Slash"
+                    : completed(record) && stop + 1 < places.length
+                      ? t("Следующий урок", "Next lesson")
+                      : t("Карта уроков", "Lesson map")
+              }
+              paused={!!panel}
+              back={map}
+              open={() => show("levels")}
               score={(points, combo) =>
                 set((p) => ({
                   ...p,
@@ -256,7 +296,7 @@ export default function Home() {
               <section className="hero">
                 <div className="hero-copy">
                   <div className="eyebrow">
-                    <Pixel name="gamepad" /> English Arcade
+                    <Pixel name="gamepad" /> English Arcade · A1–C2
                   </div>
                   <h1 className={lang} key={lang}>
                     {t("Английский", "English")}
@@ -268,32 +308,40 @@ export default function Home() {
                   </h1>
                   <p>
                     {t(
-                      "Учи слова, собирай фразы и тренируй слух",
-                      "Learn words, build phrases and train your ear",
+                      "Слушай истории, выбирай реплики",
+                      "Listen to stories, choose your lines",
                     )}
                     <br className="desktop-br" />{" "}
                     {t(
-                      "в мини-играх вместе с Лекси.",
-                      "with Lexi’s mini-games.",
+                      "и закрепляй английский в играх с Лекси.",
+                      "and practise English in games with Lexi.",
                     )}
                   </p>
                   <div className="actions flex items-center">
-                    <button
-                      className="primary"
-                      onClick={() =>
-                        level === null ? select() : navigate(true)
-                      }
-                    >
-                      {t("Начать игру", "Start playing")} <ArrowRight />
+                    <button className="primary" onClick={map}>
+                      {level === null
+                        ? t("Начать учиться", "Start learning")
+                        : t("К урокам", "Lessons")}{" "}
+                      <ArrowRight />
                     </button>
                     <button
                       className="watch flex items-center"
-                      onClick={() => show("help")}
+                      onClick={() =>
+                        document
+                          .getElementById("how")
+                          ?.scrollIntoView({
+                            behavior: matchMedia(
+                              "(prefers-reduced-motion: reduce)",
+                            ).matches
+                              ? "instant"
+                              : "smooth",
+                          })
+                      }
                     >
                       <span className="glass">
                         <Play size={16} fill="currentColor" />
                       </span>
-                      {titles.help}
+                      {t("Как это работает", "How it works")}
                     </button>
                   </div>
                 </div>
@@ -304,7 +352,8 @@ export default function Home() {
                   }}
                 />
               </section>
-              <GameHub {...{ t, lang, level, play }} open={() => select()} />
+              <PixelCatRibbon />
+              <HowItWorks t={t} start={map} />
             </motion.main>
           )}
         </AnimatePresence>
@@ -320,8 +369,8 @@ export default function Home() {
               {game && (
                 <p className="mb-4">
                   {t(
-                    "При смене уровня начнётся новый раунд. XP сохранятся.",
-                    "Changing level starts a new round. Your XP is safe.",
+                    "Откроется карта выбранного уровня. XP сохранятся.",
+                    "This opens the lesson map. Your XP is safe.",
                   )}
                 </p>
               )}
@@ -329,29 +378,6 @@ export default function Home() {
             </>
           )}
           {panel === "menu" && <nav className="mobile-nav">{nav}</nav>}
-          {panel === "help" && (
-            <>
-              {games.map((g) => (
-                <div key={g.id} className="instructions">
-                  <strong>{g.title}</strong>
-                  <p>{t(g.help[0], g.help[1])}</p>
-                </div>
-              ))}
-              <p>
-                {t(
-                  "В раунде 8 заданий. Каждый верный ответ приносит от 10 XP. Чем длиннее серия, тем больше очков!",
-                  "Each round has 8 challenges. Earn at least 10 XP per correct answer. Longer streaks earn more!",
-                )}
-              </p>
-              <button
-                className="primary mt-6"
-                onClick={() => (level === null ? select() : navigate(true))}
-              >
-                {t("Начать игру", "Start playing")}
-                <ArrowRight />
-              </button>
-            </>
-          )}
           {panel === "progress" && (
             <>
               <div className="stats">
@@ -359,6 +385,10 @@ export default function Home() {
                 <span>
                   {t("Лучшее комбо", "Best combo")} ×{profile.best}
                 </span>
+              </div>
+              <div className="stat-row">
+                <b>{t("Уроки", "Lessons")}</b>
+                <b>{Object.values(journal).filter(completed).length} / 12</b>
               </div>
               <h3 className="mb-3 mt-6 font-bold">
                 {t("Верные ответы", "Correct answers")}
